@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "videos": [
+    {
+      "id": "v001",
+      "title": "O farol que ninguém visita",
+      "theme": "Mistérios",
+      "dueDate": "2027-03-15",
+      "stage": "script"
+    },
+    {
+      "id": "v002",
+      "title": "A casa fechada da Rua das Acácias",
+      "theme": "Casos reais",
+      "dueDate": "2026-11-20",
+      "stage": "editing"
+    },
+    {
+      "id": "v003",
+      "title": "A noiva da estrada velha",
+      "theme": "Lendas urbanas",
+      "dueDate": "2026-10-10",
+      "stage": "published"
+    },
+    {
+      "id": "v004",
+      "title": "O sinal de rádio da Serra Escura",
+      "theme": "Mistérios",
+      "dueDate": "2027-04-10",
+      "stage": "voiceover"
+    },
+    {
+      "id": "v005",
+      "title": "O homem do saco existiu?",
+      "theme": "Lendas urbanas",
+      "dueDate": "2027-05-20",
+      "stage": "idea"
+    },
+    {
+      "id": "v006",
+      "title": "O diário encontrado no sótão",
+      "theme": "Casos reais",
+      "dueDate": "2026-11-05",
+      "stage": "published"
+    },
+    {
+      "id": "v007",
+      "title": "A procissão da meia-noite",
+      "theme": "Lendas urbanas",
+      "dueDate": "2027-06-12",
+      "stage": "idea"
+    }
+  ]
+}

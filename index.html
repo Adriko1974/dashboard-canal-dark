@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard do canal dark</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <h1>Dashboard do canal dark</h1>
+    <p class="today">Hoje: <span id="today-label">…</span></p>
+  </header>
+
+  <p id="error" class="error" role="alert" hidden></p>
+
+  <main id="content" class="layout">
+    <aside class="sidebar">
+      <section id="summary" class="panel" aria-labelledby="summary-title">
+        <h2 id="summary-title">Resumo</h2>
+        <div class="overdue-card">
+          <span class="overdue-card__label">Atrasados</span>
+          <strong id="overdue-count" class="overdue-card__value">–</strong>
+        </div>
+        <ul id="stage-counts" class="stage-counts"></ul>
+      </section>
+
+      <section id="next" class="panel" aria-labelledby="next-title">
+        <h2 id="next-title">Próximo a publicar</h2>
+        <div id="next-video"></div>
+      </section>
+    </aside>
+
+    <section id="videos" class="panel" aria-labelledby="videos-title">
+      <h2 id="videos-title">Vídeos</h2>
+      <ul id="video-list" class="video-list"></ul>
+    </section>
+  </main>
+</body>
+</html>
