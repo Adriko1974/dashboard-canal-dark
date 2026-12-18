@@ -4,7 +4,11 @@ import {
   STAGES,
   STAGE_LABELS,
   isOverdue,
+  countOverdue,
+  getNextToPublish,
   countByStage,
+  sortByDueDate,
+  formatDateBR,
 } from "../src/rules.js";
 
 const TODAY = "2026-12-18";
@@ -85,6 +89,124 @@ describe("isOverdue (R1)", () => {
   });
 });
 
+describe("countOverdue (R2)", () => {
+  test("empty list returns 0", () => {
+    assert.equal(countOverdue([], TODAY), 0);
+  });
+
+  test("no overdue videos (future, due today, published) returns 0", () => {
+    const videos = [
+      makeVideo({ id: "v001", dueDate: TOMORROW, stage: "idea" }),
+      makeVideo({ id: "v002", dueDate: TODAY, stage: "editing" }),
+      makeVideo({ id: "v003", dueDate: YESTERDAY, stage: "published" }),
+    ];
+    assert.equal(countOverdue(videos, TODAY), 0);
+  });
+
+  test("mixed list counts only the 2 overdue videos", () => {
+    const videos = [
+      makeVideo({ id: "v001", dueDate: YESTERDAY, stage: "script" }),
+      makeVideo({ id: "v002", dueDate: "2026-11-10", stage: "editing" }),
+      makeVideo({ id: "v003", dueDate: "2026-10-05", stage: "published" }),
+      makeVideo({ id: "v004", dueDate: TODAY, stage: "voiceover" }),
+      makeVideo({ id: "v005", dueDate: TOMORROW, stage: "idea" }),
+    ];
+    assert.equal(countOverdue(videos, TODAY), 2);
+  });
+
+  test("all overdue returns the list size", () => {
+    const videos = [
+      makeVideo({ id: "v001", dueDate: YESTERDAY, stage: "idea" }),
+      makeVideo({ id: "v002", dueDate: "2026-11-01", stage: "thumbnail" }),
+      makeVideo({ id: "v003", dueDate: "2026-10-15", stage: "script" }),
+    ];
+    assert.equal(countOverdue(videos, TODAY), videos.length);
+  });
+
+  test("does not change the input list", () => {
+    const videos = Object.freeze([
+      Object.freeze(makeVideo({ id: "v001", dueDate: YESTERDAY, stage: "idea" })),
+      Object.freeze(makeVideo({ id: "v002", dueDate: TOMORROW, stage: "idea" })),
+    ]);
+    const snapshot = structuredClone(videos);
+    countOverdue(videos, TODAY);
+    assert.deepEqual(videos, snapshot);
+  });
+});
+
+describe("getNextToPublish (R3)", () => {
+  test("empty list returns null", () => {
+    assert.equal(getNextToPublish([], TODAY), null);
+  });
+
+  test("unpublished video due today is returned", () => {
+    const video = makeVideo({ id: "v001", dueDate: TODAY, stage: "editing" });
+    assert.equal(getNextToPublish([video], TODAY), video);
+  });
+
+  test("due today wins over due tomorrow", () => {
+    const videos = [
+      makeVideo({ id: "v001", dueDate: TOMORROW, stage: "script" }),
+      makeVideo({ id: "v002", dueDate: TODAY, stage: "script" }),
+    ];
+    assert.equal(getNextToPublish(videos, TODAY).id, "v002");
+  });
+
+  test("unordered list returns the smallest date regardless of position", () => {
+    const videos = [
+      makeVideo({ id: "v001", dueDate: "2027-05-10", stage: "idea" }),
+      makeVideo({ id: "v002", dueDate: "2027-06-01", stage: "idea" }),
+      makeVideo({ id: "v003", dueDate: "2027-03-15", stage: "idea" }),
+      makeVideo({ id: "v004", dueDate: "2027-04-20", stage: "idea" }),
+    ];
+    assert.equal(getNextToPublish(videos, TODAY).id, "v003");
+  });
+
+  test("only overdue videos returns null", () => {
+    const videos = [
+      makeVideo({ id: "v001", dueDate: YESTERDAY, stage: "editing" }),
+      makeVideo({ id: "v002", dueDate: "2026-11-01", stage: "idea" }),
+    ];
+    assert.equal(getNextToPublish(videos, TODAY), null);
+  });
+
+  test("only published videos (even with future dates) returns null", () => {
+    const videos = [
+      makeVideo({ id: "v001", dueDate: "2026-10-01", stage: "published" }),
+      makeVideo({ id: "v002", dueDate: TODAY, stage: "published" }),
+      makeVideo({ id: "v003", dueDate: "2027-04-01", stage: "published" }),
+    ];
+    assert.equal(getNextToPublish(videos, TODAY), null);
+  });
+
+  test("closer published video loses to a later unpublished one", () => {
+    const videos = [
+      makeVideo({ id: "v001", dueDate: TOMORROW, stage: "published" }),
+      makeVideo({ id: "v002", dueDate: "2027-03-01", stage: "thumbnail" }),
+    ];
+    assert.equal(getNextToPublish(videos, TODAY).id, "v002");
+  });
+
+  test("tie on the smallest date returns the first one in the list", () => {
+    const videos = [
+      makeVideo({ id: "v001", dueDate: "2027-04-01", stage: "idea" }),
+      makeVideo({ id: "v002", dueDate: "2027-03-01", stage: "script" }),
+      makeVideo({ id: "v003", dueDate: "2027-03-01", stage: "editing" }),
+    ];
+    assert.equal(getNextToPublish(videos, TODAY).id, "v002");
+  });
+
+  test("does not change or reorder the input list", () => {
+    const videos = Object.freeze([
+      Object.freeze(makeVideo({ id: "v001", dueDate: "2027-05-01", stage: "idea" })),
+      Object.freeze(makeVideo({ id: "v002", dueDate: "2027-03-01", stage: "idea" })),
+    ]);
+    const snapshot = structuredClone(videos);
+    getNextToPublish(videos, TODAY);
+    assert.deepEqual(videos, snapshot);
+  });
+});
+
 describe("countByStage (R4)", () => {
   const allZero = {
     idea: 0,
@@ -159,5 +281,62 @@ describe("countByStage (R4)", () => {
     const snapshot = structuredClone(videos);
     countByStage(videos);
     assert.deepEqual(videos, snapshot);
+  });
+});
+
+describe("sortByDueDate (R5)", () => {
+  test("empty list returns an empty array", () => {
+    assert.deepEqual(sortByDueDate([]), []);
+  });
+
+  test("unordered list comes back in ascending date order", () => {
+    const videos = [
+      makeVideo({ id: "v001", dueDate: "2027-05-10" }),
+      makeVideo({ id: "v002", dueDate: "2026-10-01" }),
+      makeVideo({ id: "v003", dueDate: "2027-01-01" }),
+      makeVideo({ id: "v004", dueDate: "2026-12-31" }),
+    ];
+    const ids = sortByDueDate(videos).map((video) => video.id);
+    assert.deepEqual(ids, ["v002", "v004", "v003", "v001"]);
+  });
+
+  test("equal dates keep their original order", () => {
+    const videos = [
+      makeVideo({ id: "v001", dueDate: "2027-03-01" }),
+      makeVideo({ id: "v002", dueDate: "2026-11-01" }),
+      makeVideo({ id: "v003", dueDate: "2027-03-01" }),
+      makeVideo({ id: "v004", dueDate: "2027-03-01" }),
+    ];
+    const ids = sortByDueDate(videos).map((video) => video.id);
+    assert.deepEqual(ids, ["v002", "v001", "v003", "v004"]);
+  });
+
+  test("returns a new array and does not change the input", () => {
+    const videos = Object.freeze([
+      Object.freeze(makeVideo({ id: "v001", dueDate: "2027-05-01" })),
+      Object.freeze(makeVideo({ id: "v002", dueDate: "2027-03-01" })),
+    ]);
+    const snapshot = structuredClone(videos);
+    const sorted = sortByDueDate(videos);
+    assert.notEqual(sorted, videos);
+    assert.deepEqual(videos, snapshot);
+  });
+});
+
+describe("formatDateBR (R6)", () => {
+  test("2026-12-14 becomes 14/12/2026", () => {
+    assert.equal(formatDateBR("2026-12-14"), "14/12/2026");
+  });
+
+  test("keeps leading zeros: 2027-01-05 becomes 05/01/2027", () => {
+    assert.equal(formatDateBR("2027-01-05"), "05/01/2027");
+  });
+
+  test("end of year: 2026-12-31 becomes 31/12/2026", () => {
+    assert.equal(formatDateBR("2026-12-31"), "31/12/2026");
+  });
+
+  test("start of year: 2027-01-01 becomes 01/01/2027", () => {
+    assert.equal(formatDateBR("2027-01-01"), "01/01/2027");
   });
 });
