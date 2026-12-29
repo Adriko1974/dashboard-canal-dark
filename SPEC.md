@@ -149,12 +149,14 @@ Casos: vídeo válido → []; título vazio ou só com espaços; tema vazio; due
 ### R8 · Avançar etapa: `advanceStage(video) → video` (v2a)
 Retorna uma cópia com a etapa seguinte de STAGES.
 
-Casos: idea→script, cada transição até thumbnail→published; published permanece published; o original não é alterado.
+Se a etapa não existir em STAGES, retorna uma cópia sem mudança.
+
+Casos: idea→script, cada transição até thumbnail→published; published permanece published; etapa desconhecida → cópia com a mesma etapa; o original não é alterado.
 
 ### R9 · Gerar id: `nextId(videos) → string` (v2a)
-Formato "v" + 3 dígitos, com o maior número existente + 1.
+Formato "v" + no mínimo 3 dígitos, com o maior número existente + 1. Depois de "v999" vem "v1000".
 
-Casos: lista vazia → "v001"; ["v001","v007"] → "v008"; ids fora do padrão são ignorados no cálculo.
+Casos: lista vazia → "v001"; ["v001","v007"] → "v008"; "v999" → "v1000"; ids fora do padrão são ignorados no cálculo.
 
 ### R10 · Leitura do arquivo: `parseVideosFile(text) → { ok: true, videos } | { ok: false, errors }` (v2a)
 Lê um texto no formato da seção 3.3. Na v2b, valida o conteúdo do localStorage; na v3, é reutilizada na importação, sem mudanças.

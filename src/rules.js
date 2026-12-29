@@ -77,3 +77,25 @@ export function formatDateBR(date) {
   const [year, month, day] = date.split("-");
   return [day, month, year].join("/");
 }
+
+// R8: copy of the video moved to the next stage. A published video stays
+// published, and an unknown stage is kept as is.
+export function advanceStage(video) {
+  const index = STAGES.indexOf(video.stage);
+  if (index === -1 || index === STAGES.length - 1) {
+    return { ...video };
+  }
+  return { ...video, stage: STAGES[index + 1] };
+}
+
+// R9: next id is "v" plus the highest existing number + 1, padded to at least
+// 3 digits. Ids that do not follow the pattern are ignored.
+export function nextId(videos) {
+  let highest = 0;
+  for (const { id } of videos) {
+    if (/^v\d{3,}$/.test(id)) {
+      highest = Math.max(highest, Number(id.slice(1)));
+    }
+  }
+  return `v${String(highest + 1).padStart(3, "0")}`;
+}

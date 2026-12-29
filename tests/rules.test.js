@@ -9,6 +9,8 @@ import {
   countByStage,
   sortByDueDate,
   formatDateBR,
+  advanceStage,
+  nextId,
 } from "../src/rules.js";
 
 const TODAY = "2026-12-18";
@@ -338,5 +340,84 @@ describe("formatDateBR (R6)", () => {
 
   test("start of year: 2027-01-01 becomes 01/01/2027", () => {
     assert.equal(formatDateBR("2027-01-01"), "01/01/2027");
+  });
+});
+
+describe("advanceStage (R8)", () => {
+  test("each stage moves to the next one", () => {
+    const transitions = [
+      ["idea", "script"],
+      ["script", "voiceover"],
+      ["voiceover", "editing"],
+      ["editing", "thumbnail"],
+      ["thumbnail", "published"],
+    ];
+    for (const [from, to] of transitions) {
+      assert.equal(advanceStage(makeVideo({ stage: from })).stage, to, `from ${from}`);
+    }
+  });
+
+  test("published stays published", () => {
+    const video = makeVideo({ stage: "published" });
+    assert.deepEqual(advanceStage(video), video);
+  });
+
+  test("returns a copy and does not change the input", () => {
+    for (const stage of ["idea", "published"]) {
+      const video = Object.freeze(makeVideo({ stage }));
+      const snapshot = structuredClone(video);
+      const result = advanceStage(video);
+      assert.notEqual(result, video);
+      assert.deepEqual({ ...result, stage }, snapshot);
+      assert.deepEqual(video, snapshot);
+    }
+  });
+
+  test("unknown stage returns an unchanged copy", () => {
+    const video = makeVideo({ stage: "archived" });
+    const result = advanceStage(video);
+    assert.notEqual(result, video);
+    assert.deepEqual(result, video);
+  });
+});
+
+describe("nextId (R9)", () => {
+  const withIds = (...ids) => ids.map((id) => makeVideo({ id }));
+
+  test("empty list returns v001", () => {
+    assert.equal(nextId([]), "v001");
+  });
+
+  test("uses the highest number + 1 and does not fill gaps", () => {
+    assert.equal(nextId(withIds("v001", "v007")), "v008");
+  });
+
+  test("list order does not matter", () => {
+    assert.equal(nextId(withIds("v007", "v001")), "v008");
+  });
+
+  test("ids outside the pattern are ignored", () => {
+    assert.equal(nextId(withIds("abc", "v12", "v002", "x999", "v050a")), "v003");
+  });
+
+  test("only ids outside the pattern returns v001", () => {
+    assert.equal(nextId(withIds("abc", "v12")), "v001");
+  });
+
+  test("keeps 3 digits when the number grows", () => {
+    assert.equal(nextId(withIds("v009")), "v010");
+    assert.equal(nextId(withIds("v099")), "v100");
+  });
+
+  test("continues with 4 digits after v999", () => {
+    assert.equal(nextId(withIds("v999")), "v1000");
+    assert.equal(nextId(withIds("v999", "v1000")), "v1001");
+  });
+
+  test("does not change the input list", () => {
+    const videos = Object.freeze(withIds("v007", "v001").map(Object.freeze));
+    const snapshot = structuredClone(videos);
+    nextId(videos);
+    assert.deepEqual(videos, snapshot);
   });
 });
