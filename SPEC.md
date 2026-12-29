@@ -144,7 +144,9 @@ Retorna a lista de erros, em português, prontos para a tela. Lista vazia signif
 
 `validateVideo` não sabe se o vídeo é novo ou editado: acusa id duplicado sempre que `video.id` está em `existingIds`. Ao editar, quem chama remove de `existingIds` o id do próprio vídeo antes de chamar a função.
 
-Casos: vídeo válido → []; título vazio ou só com espaços; tema vazio; dueDate "2026-1-5", "05/01/2026", "2026-13-01" e vazio; stage inexistente; id presente em `existingIds` → erro de id duplicado; edição com `existingIds` sem o próprio id → sem erro de id.
+Id vazio ou ausente também é erro (seção 3.2).
+
+Casos: vídeo válido → []; id vazio ou ausente; título vazio ou só com espaços; tema vazio; dueDate "2026-1-5", "05/01/2026", "2026-13-01" e vazio; stage inexistente; id presente em `existingIds` → erro de id duplicado; edição com `existingIds` sem o próprio id → sem erro de id.
 
 ### R8 · Avançar etapa: `advanceStage(video) → video` (v2a)
 Retorna uma cópia com a etapa seguinte de STAGES.
@@ -159,9 +161,9 @@ Formato "v" + no mínimo 3 dígitos, com o maior número existente + 1. Depois d
 Casos: lista vazia → "v001"; ["v001","v007"] → "v008"; "v999" → "v1000"; ids fora do padrão são ignorados no cálculo.
 
 ### R10 · Leitura do arquivo: `parseVideosFile(text) → { ok: true, videos } | { ok: false, errors }` (v2a)
-Lê um texto no formato da seção 3.3. Na v2b, valida o conteúdo do localStorage; na v3, é reutilizada na importação, sem mudanças.
+Lê um texto no formato da seção 3.3. Na v2b, valida o conteúdo do localStorage; na v3, é reutilizada na importação, sem mudanças. Nas mensagens, os vídeos são numerados a partir de 1 ("Vídeo 1: ...").
 
-Casos: JSON válido; texto que não é JSON; sem `videos` ou `videos` que não é array; `version` diferente de 1; vídeo inválido (erros indicam o índice); ids duplicados; `videos` vazio (aceito).
+Casos: JSON válido; texto que não é JSON; sem `videos` ou `videos` que não é array; `version` diferente de 1; vídeo inválido (erros indicam a posição, a partir de 1); ids duplicados; `videos` vazio (aceito).
 
 ## 5. Entregas e critérios de aceite
 
