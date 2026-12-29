@@ -26,7 +26,7 @@ Quadro de produção de vídeos de um canal do YouTube (dados fictícios). Espec
 ## Git
 - Um commit = um assunto. Mensagem curta no imperativo, em inglês (ex.: "Add overdue rule with tests").
 - Rodar `npm test` antes de cada commit; não commitar com teste falhando.
-- v2 é feita na branch `feature/v2-editing` e integrada por pull request.
+- v2 (v2a: regras e testes; v2b: localStorage e tela) é feita na branch `feature/v2-editing`, nessa ordem, e integrada por um único pull request.
 
 ## Escopo
 Fora do escopo: calendário, login, servidor/backend, dependências npm.

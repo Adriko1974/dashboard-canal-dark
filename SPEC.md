@@ -11,7 +11,7 @@ Página no navegador que funciona como quadro de produção dos vídeos de um ca
 | `css/style.css` | Estilos (mobile-first) |
 | `src/rules.js` | Regras de negócio (funções puras) |
 | `src/app.js` | DOM, carregamento de dados, eventos, cálculo de "hoje" |
-| `src/storage.js` | localStorage (v2) |
+| `src/storage.js` | localStorage (v2b) |
 | `data/videos.json` | Dados iniciais fictícios |
 | `tests/rules.test.js` | Testes das regras (`node --test`) |
 | `package.json` | `{"type": "module", "scripts": {"test": "node --test"}}`, sem dependências |
@@ -62,7 +62,7 @@ Testes: `npm test` (Node 20 ou mais recente).
 }
 ```
 
-O campo `version` permite validar importações (v3) e mudar o formato no futuro. O mesmo formato serve para `data/videos.json`, para o localStorage e para exportar e importar.
+O campo `version` permite validar o conteúdo do localStorage (v2b) e as importações (v3), e mudar o formato no futuro. O mesmo formato serve para `data/videos.json`, para o localStorage e para exportar e importar.
 
 ## 4. Regras de negócio (src/rules.js)
 
@@ -139,22 +139,26 @@ Converte "AAAA-MM-DD" para "DD/MM/AAAA" só com manipulação de texto (split/jo
 | 3 | Fim de ano: "2026-12-31" | "31/12/2026" |
 | 4 | Início de ano: "2027-01-01" | "01/01/2027" |
 
-### R7 · Validação: `validateVideo(video, existingIds) → string[]` (v2)
+### R7 · Validação: `validateVideo(video, existingIds) → string[]` (v2a)
 Retorna a lista de erros, em português, prontos para a tela. Lista vazia significa vídeo válido. A data é checada só pelo formato (regex `^\d{4}-\d{2}-\d{2}$`), mais mês entre 01 e 12 e dia entre 01 e 31.
 
-Casos: vídeo válido → []; título vazio ou só com espaços; tema vazio; dueDate "2026-1-5", "05/01/2026", "2026-13-01" e vazio; stage inexistente; id duplicado (mas o próprio id é permitido ao editar).
+`validateVideo` não sabe se o vídeo é novo ou editado: acusa id duplicado sempre que `video.id` está em `existingIds`. Ao editar, quem chama remove de `existingIds` o id do próprio vídeo antes de chamar a função.
 
-### R8 · Avançar etapa: `advanceStage(video) → video` (v2)
+Casos: vídeo válido → []; título vazio ou só com espaços; tema vazio; dueDate "2026-1-5", "05/01/2026", "2026-13-01" e vazio; stage inexistente; id presente em `existingIds` → erro de id duplicado; edição com `existingIds` sem o próprio id → sem erro de id.
+
+### R8 · Avançar etapa: `advanceStage(video) → video` (v2a)
 Retorna uma cópia com a etapa seguinte de STAGES.
 
 Casos: idea→script, cada transição até thumbnail→published; published permanece published; o original não é alterado.
 
-### R9 · Gerar id: `nextId(videos) → string` (v2)
+### R9 · Gerar id: `nextId(videos) → string` (v2a)
 Formato "v" + 3 dígitos, com o maior número existente + 1.
 
 Casos: lista vazia → "v001"; ["v001","v007"] → "v008"; ids fora do padrão são ignorados no cálculo.
 
-### R10 · Importação: `parseVideosFile(text) → { ok: true, videos } | { ok: false, errors }` (v3)
+### R10 · Leitura do arquivo: `parseVideosFile(text) → { ok: true, videos } | { ok: false, errors }` (v2a)
+Lê um texto no formato da seção 3.3. Na v2b, valida o conteúdo do localStorage; na v3, é reutilizada na importação, sem mudanças.
+
 Casos: JSON válido; texto que não é JSON; sem `videos` ou `videos` que não é array; `version` diferente de 1; vídeo inválido (erros indicam o índice); ids duplicados; `videos` vazio (aceito).
 
 ## 5. Entregas e critérios de aceite
@@ -181,31 +185,46 @@ Critérios de aceite:
 - [ ] Se o JSON não carregar, a página mostra uma mensagem de erro em português.
 
 ### v2: Edição (branch `feature/v2-editing`, integrada por PR)
-Escopo: adicionar, editar e avançar etapa; persistir no localStorage.
+A v2 é feita em duas etapas na mesma branch, nesta ordem: v2a e depois v2b. O PR único entra quando as duas estiverem prontas.
 
-- Chave do localStorage: `dashboardCanalDark.videos`, com o formato da seção 3.3.
-- Na inicialização: se a chave não existe ou o conteúdo é inválido, carrega `data/videos.json` e o salva.
-- O formulário de edição permite escolher qualquer etapa, para corrigir erros. O botão "Avançar etapa" só avança uma etapa.
+#### v2a: Regras e testes
+Escopo: implementar R7 a R10 em `src/rules.js`, com testes. Sem mudanças na tela nem no localStorage.
 
 Critérios de aceite:
-- [ ] `npm test` passa e cobre R7 a R9.
+- [ ] `npm test` passa e cobre todos os casos de R7 a R10.
+- [ ] O comando `Select-String` da v1 continua sem resultados.
+
+#### v2b: localStorage e tela
+Escopo: adicionar, editar e avançar etapa; persistir no localStorage. Usa as regras da v2a.
+
+- Chave do localStorage: `dashboardCanalDark.videos`, com o formato da seção 3.3.
+- Conteúdo inválido: `parseVideosFile` retorna `ok: false` para o texto lido da chave.
+- Na inicialização: se a chave não existe ou o conteúdo é inválido, carrega `data/videos.json` e o salva.
+- O formulário de edição permite escolher qualquer etapa, para corrigir erros. O botão "Avançar etapa" só avança uma etapa.
+- Ao editar, a tela chama `validateVideo` com `existingIds` sem o id do vídeo editado (ver R7).
+
+Critérios de aceite:
+- [ ] `npm test` continua passando.
 - [ ] Adicionar um vídeo válido faz ele aparecer na lista e atualiza o resumo e o próximo a publicar sem recarregar a página.
 - [ ] Um formulário inválido não salva e mostra os erros em português ao lado dos campos.
 - [ ] Editar altera só o vídeo escolhido; o id não muda.
 - [ ] "Avançar etapa" move para a etapa seguinte; em vídeos publicados o botão não aparece ou fica desabilitado.
 - [ ] Recarregar a página mantém as alterações.
 - [ ] Depois de limpar o localStorage (DevTools) e recarregar, voltam os dados de `data/videos.json`.
-- [ ] Gravar lixo na chave e recarregar não quebra a página: ela volta aos dados iniciais.
+- [ ] Gravar lixo na chave (qualquer texto para o qual `parseVideosFile` retorna `ok: false`) e recarregar não quebra a página: ela volta aos dados iniciais.
 - [ ] Um título com `<b>teste</b>` aparece como texto literal.
-- [ ] O PR descreve a mudança e o checklist acima.
+- [ ] Salvar um vídeo editado sem mudar nada não acusa id duplicado.
+- [ ] O PR descreve a mudança e os checklists da v2a e da v2b.
 
 ### v3: Exportar, importar e README
+A importação reutiliza `parseVideosFile` (R10, entregue e testada na v2a). A v3 não exige testes novos da R10.
+
 Critérios de aceite:
-- [ ] `npm test` passa e cobre R10.
+- [ ] `npm test` continua passando.
 - [ ] "Exportar" baixa `videos-AAAA-MM-DD.json` no formato da seção 3.3.
 - [ ] Importar o arquivo exportado reproduz exatamente o mesmo estado (ida e volta).
 - [ ] "Importar" pede confirmação antes de substituir os dados atuais.
-- [ ] Um arquivo inválido não altera nada e mostra os erros em português.
+- [ ] Um arquivo inválido (`parseVideosFile` retorna `ok: false`) não altera nada e mostra os erros em português.
 - [ ] O README explica o que é o projeto, como rodar a página, como rodar os testes, a estrutura de pastas e o formato do JSON.
 
 ## 6. Fora do escopo
