@@ -10,12 +10,20 @@ import {
   countByStage,
   sortByDueDate,
   formatDateBR,
+  parseVideosFile,
 } from "./rules.js";
+import { loadStoredVideos, saveVideos } from "./storage.js";
 
 const DATA_URL = "data/videos.json";
 const LOAD_ERROR_MESSAGE =
   "Não foi possível carregar os dados dos vídeos. " +
   "Verifique se a página está aberta pelo servidor local (python -m http.server).";
+const INITIAL_SAVE_ERROR_MESSAGE = "Não foi possível salvar os dados no navegador.";
+const SAVE_ERROR_MESSAGE =
+  "Não foi possível salvar no navegador. As alterações não foram aplicadas.";
+
+// Current list shown on the page. After loading, change it only through commitVideos.
+let videos = [];
 
 // The only source of "today": local time, built from date parts.
 // Never use toISOString(), which is UTC and can shift the day.
@@ -27,16 +35,16 @@ function getToday() {
   return `${year}-${month}-${day}`;
 }
 
-async function loadVideos() {
+async function fetchInitialVideos() {
   const response = await fetch(DATA_URL);
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
-  const data = await response.json();
-  if (!data || !Array.isArray(data.videos)) {
-    throw new Error("Invalid data file: missing videos array");
+  const result = parseVideosFile(await response.text());
+  if (!result.ok) {
+    throw new Error(`Invalid data file: ${result.errors.join(" ")}`);
   }
-  return data.videos;
+  return result.videos;
 }
 
 // Small helper: creates an element with an optional class and text.
@@ -120,23 +128,61 @@ function showError(message) {
   document.getElementById("content").hidden = true;
 }
 
-async function init() {
+// Unlike showError, keeps the page content visible.
+function showSaveError(message) {
+  const error = document.getElementById("save-error");
+  error.textContent = message;
+  error.hidden = false;
+}
+
+function clearSaveError() {
+  const error = document.getElementById("save-error");
+  error.textContent = "";
+  error.hidden = true;
+}
+
+function renderAll() {
   const today = getToday();
   document.getElementById("today-label").textContent = formatDateBR(today);
-
-  let videos;
-  try {
-    videos = await loadVideos();
-  } catch (error) {
-    console.warn("Failed to load videos:", error);
-    showError(LOAD_ERROR_MESSAGE);
-    return;
-  }
-
   renderOverdueCount(videos, today);
   renderStageCounts(videos);
   renderNextToPublish(videos, today);
   renderVideoList(videos, today);
+}
+
+// Saves first and only then updates the page, so the screen never shows
+// something that was not saved. Returns whether the change was applied.
+function commitVideos(newVideos) {
+  if (!saveVideos(newVideos)) {
+    showSaveError(SAVE_ERROR_MESSAGE);
+    return false;
+  }
+  videos = newVideos;
+  clearSaveError();
+  renderAll();
+  return true;
+}
+
+async function init() {
+  document.getElementById("today-label").textContent = formatDateBR(getToday());
+
+  const storedVideos = loadStoredVideos();
+  if (storedVideos !== null) {
+    videos = storedVideos;
+  } else {
+    try {
+      videos = await fetchInitialVideos();
+    } catch (error) {
+      console.warn("Failed to load videos:", error);
+      showError(LOAD_ERROR_MESSAGE);
+      return;
+    }
+    if (!saveVideos(videos)) {
+      showSaveError(INITIAL_SAVE_ERROR_MESSAGE);
+    }
+  }
+
+  renderAll();
 }
 
 init();

@@ -14,6 +14,7 @@ Página no navegador que funciona como quadro de produção dos vídeos de um ca
 | `src/storage.js` | localStorage (v2b) |
 | `data/videos.json` | Dados iniciais fictícios |
 | `tests/rules.test.js` | Testes das regras (`node --test`) |
+| `tests/storage.test.js` | Testes do armazenamento (`node --test`) |
 | `package.json` | `{"type": "module", "scripts": {"test": "node --test"}}`, sem dependências |
 | `README.md` | v3 |
 
@@ -204,6 +205,7 @@ Escopo: adicionar, editar e avançar etapa; persistir no localStorage. Usa as re
 - Chave do localStorage: `dashboardCanalDark.videos`, com o formato da seção 3.3.
 - Conteúdo inválido: `parseVideosFile` retorna `ok: false` para o texto lido da chave.
 - Na inicialização: se a chave não existe ou o conteúdo é inválido, carrega `data/videos.json` e o salva.
+- Falha ao gravar (localStorage bloqueado ou cheio): a página mostra um aviso em português e não aplica a mudança; o formulário continua aberto, com o que foi digitado. Na inicialização, a página aparece normalmente, com o aviso.
 - O formulário de edição permite escolher qualquer etapa, para corrigir erros. O botão "Avançar etapa" só avança uma etapa.
 - Ao editar, a tela chama `validateVideo` com `existingIds` sem o id do vídeo editado (ver R7).
 
