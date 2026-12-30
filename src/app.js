@@ -13,6 +13,7 @@ import {
   parseVideosFile,
   validateVideo,
   nextId,
+  advanceStage,
 } from "./rules.js";
 import { loadStoredVideos, saveVideos } from "./storage.js";
 
@@ -34,6 +35,9 @@ const FORM_FIELDS = [
 
 // Current list shown on the page. After loading, change it only through commitVideos.
 let videos = [];
+
+// Id of the video open in the form, or null when the form adds a new one.
+let editingId = null;
 
 // The only source of "today": local time, built from date parts.
 // Never use toISOString(), which is UTC and can shift the day.
@@ -100,12 +104,45 @@ function renderNextToPublish(videos, today) {
   );
 }
 
+// The aria-label includes the title so screen readers can tell the buttons apart.
+function createVideoButton(label, video, action, onClick) {
+  const button = createElement("button", "button", label);
+  button.type = "button";
+  button.dataset.action = action;
+  button.setAttribute("aria-label", `${label}: ${video.title}`);
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function createVideoActions(video) {
+  const actions = createElement("div", "video__actions");
+  actions.append(createVideoButton("Editar", video, "edit", () => openForm(video)));
+  if (video.stage !== "published") {
+    actions.append(
+      createVideoButton("Avançar etapa", video, "advance", () => handleAdvance(video)),
+    );
+  }
+  return actions;
+}
+
+// The list is rebuilt on every change, so focus has to be restored by video id.
+// Falls back to "Editar" when the wanted button is gone (published video).
+function focusVideoButton(id, action) {
+  const items = [...document.getElementById("video-list").children];
+  const item = items.find((element) => element.dataset.videoId === id);
+  const button =
+    item?.querySelector(`[data-action="${action}"]`) ??
+    item?.querySelector('[data-action="edit"]');
+  button?.focus();
+}
+
 function renderVideoList(videos, today) {
   const list = document.getElementById("video-list");
   list.replaceChildren();
   for (const video of sortByDueDate(videos)) {
     const overdue = isOverdue(video, today);
     const item = createElement("li", overdue ? "video is-overdue" : "video");
+    item.dataset.videoId = video.id;
 
     const header = createElement("div", "video__header");
     header.append(createElement("h3", "video__title", video.title));
@@ -126,7 +163,7 @@ function renderVideoList(videos, today) {
       ),
     );
 
-    item.append(header, details);
+    item.append(header, details, createVideoActions(video));
     list.append(item);
   }
 }
@@ -212,16 +249,33 @@ function resetForm() {
   clearSaveError();
 }
 
-function openForm() {
+// Without a video the form adds a new one; with a video it edits that one.
+function openForm(video = null) {
   resetForm();
+  editingId = video === null ? null : video.id;
+  document.getElementById("form-title").textContent =
+    video === null ? "Adicionar vídeo" : "Editar vídeo";
+  if (video !== null) {
+    document.getElementById("field-title").value = video.title;
+    document.getElementById("field-theme").value = video.theme;
+    document.getElementById("field-due-date").value = video.dueDate;
+    document.getElementById("field-stage").value = video.stage;
+  }
   document.getElementById("video-form").hidden = false;
   document.getElementById("field-title").focus();
 }
 
+// Focus goes back to the button that opened the form.
 function closeForm() {
+  const closedId = editingId;
   resetForm();
+  editingId = null;
   document.getElementById("video-form").hidden = true;
-  document.getElementById("add-video").focus();
+  if (closedId === null) {
+    document.getElementById("add-video").focus();
+  } else {
+    focusVideoButton(closedId, "edit");
+  }
 }
 
 function readFormFields() {
@@ -235,17 +289,37 @@ function readFormFields() {
 
 function handleFormSubmit(event) {
   event.preventDefault();
-  const video = { id: nextId(videos), ...readFormFields() };
-  const existingIds = videos.map(({ id }) => id);
+  const isNew = editingId === null;
+  const video = { id: isNew ? nextId(videos) : editingId, ...readFormFields() };
+  // When adding, editingId is null and removes nothing from the list.
+  const existingIds = videos.map(({ id }) => id).filter((id) => id !== editingId);
   const errors = validateVideo(video, existingIds);
   if (errors.length > 0) {
     showFormErrors(errors);
     return;
   }
   clearFormErrors();
-  if (commitVideos([...videos, video])) {
+  const newVideos = isNew ? [...videos, video] : replaceVideo(video);
+  if (commitVideos(newVideos)) {
     closeForm();
   }
+}
+
+// New list with the video of the same id replaced, in the same position.
+function replaceVideo(video) {
+  return videos.map((current) => (current.id === video.id ? video : current));
+}
+
+function handleAdvance(video) {
+  const advanced = advanceStage(video);
+  if (!commitVideos(replaceVideo(advanced))) {
+    return;
+  }
+  // Keeps the open form in step, so saving it does not undo the advance.
+  if (editingId === advanced.id) {
+    document.getElementById("field-stage").value = advanced.stage;
+  }
+  focusVideoButton(advanced.id, "advance");
 }
 
 function setUpForm() {
@@ -255,7 +329,7 @@ function setUpForm() {
     option.value = stage;
     stageSelect.append(option);
   }
-  document.getElementById("add-video").addEventListener("click", openForm);
+  document.getElementById("add-video").addEventListener("click", () => openForm());
   document.getElementById("cancel-form").addEventListener("click", closeForm);
   document.getElementById("video-form").addEventListener("submit", handleFormSubmit);
 }

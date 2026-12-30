@@ -272,10 +272,15 @@ ul {
   display: none;
 }
 
+.video__actions,
 .video-form__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.video__actions {
+  margin-top: 0.5rem;
 }
 
 /* Wide screens: sidebar + list side by side. */
