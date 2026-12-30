@@ -34,7 +34,45 @@
     </aside>
 
     <section id="videos" class="panel" aria-labelledby="videos-title">
-      <h2 id="videos-title">Vídeos</h2>
+      <div class="panel__header">
+        <h2 id="videos-title">Vídeos</h2>
+        <button id="add-video" class="button button--primary" type="button">Adicionar vídeo</button>
+      </div>
+
+      <form id="video-form" class="video-form" aria-labelledby="form-title" novalidate hidden>
+        <h3 id="form-title">Adicionar vídeo</h3>
+        <p id="form-error" class="field__error" role="alert"></p>
+
+        <div class="field">
+          <label for="field-title">Título</label>
+          <input id="field-title" name="title" type="text" autocomplete="off" aria-describedby="error-title">
+          <p id="error-title" class="field__error"></p>
+        </div>
+
+        <div class="field">
+          <label for="field-theme">Tema</label>
+          <input id="field-theme" name="theme" type="text" autocomplete="off" aria-describedby="error-theme">
+          <p id="error-theme" class="field__error"></p>
+        </div>
+
+        <div class="field">
+          <label for="field-due-date">Data</label>
+          <input id="field-due-date" name="dueDate" type="date" max="9999-12-31" aria-describedby="error-due-date">
+          <p id="error-due-date" class="field__error"></p>
+        </div>
+
+        <div class="field">
+          <label for="field-stage">Etapa</label>
+          <select id="field-stage" name="stage" aria-describedby="error-stage"></select>
+          <p id="error-stage" class="field__error"></p>
+        </div>
+
+        <div class="video-form__actions">
+          <button class="button button--primary" type="submit">Salvar</button>
+          <button id="cancel-form" class="button" type="button">Cancelar</button>
+        </div>
+      </form>
+
       <ul id="video-list" class="video-list"></ul>
     </section>
   </main>

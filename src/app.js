@@ -11,6 +11,8 @@ import {
   sortByDueDate,
   formatDateBR,
   parseVideosFile,
+  validateVideo,
+  nextId,
 } from "./rules.js";
 import { loadStoredVideos, saveVideos } from "./storage.js";
 
@@ -21,6 +23,14 @@ const LOAD_ERROR_MESSAGE =
 const INITIAL_SAVE_ERROR_MESSAGE = "Não foi possível salvar os dados no navegador.";
 const SAVE_ERROR_MESSAGE =
   "Não foi possível salvar no navegador. As alterações não foram aplicadas.";
+
+// Links each validateVideo message, by its prefix, to the field it refers to.
+const FORM_FIELDS = [
+  { prefix: "Título:", inputId: "field-title", errorId: "error-title" },
+  { prefix: "Tema:", inputId: "field-theme", errorId: "error-theme" },
+  { prefix: "Data:", inputId: "field-due-date", errorId: "error-due-date" },
+  { prefix: "Etapa:", inputId: "field-stage", errorId: "error-stage" },
+];
 
 // Current list shown on the page. After loading, change it only through commitVideos.
 let videos = [];
@@ -155,12 +165,99 @@ function renderAll() {
 function commitVideos(newVideos) {
   if (!saveVideos(newVideos)) {
     showSaveError(SAVE_ERROR_MESSAGE);
+    // The message is at the top of the page, possibly far from the form.
+    document.getElementById("save-error").scrollIntoView({ block: "nearest" });
     return false;
   }
   videos = newVideos;
   clearSaveError();
   renderAll();
   return true;
+}
+
+function clearFormErrors() {
+  document.getElementById("form-error").textContent = "";
+  for (const { inputId, errorId } of FORM_FIELDS) {
+    document.getElementById(inputId).removeAttribute("aria-invalid");
+    document.getElementById(errorId).textContent = "";
+  }
+}
+
+// Shows each error next to its field and focuses the first invalid one.
+// An error without a matching field goes to the general form message.
+function showFormErrors(errors) {
+  clearFormErrors();
+  const generalErrors = [];
+  let firstInvalid = null;
+  for (const error of errors) {
+    const field = FORM_FIELDS.find(({ prefix }) => error.startsWith(prefix));
+    if (!field) {
+      generalErrors.push(error);
+      continue;
+    }
+    const input = document.getElementById(field.inputId);
+    input.setAttribute("aria-invalid", "true");
+    document.getElementById(field.errorId).textContent = error;
+    firstInvalid ??= input;
+  }
+  document.getElementById("form-error").textContent = generalErrors.join(" ");
+  firstInvalid?.focus();
+}
+
+// Always starts from scratch, even when the form is already open.
+function resetForm() {
+  document.getElementById("video-form").reset();
+  document.getElementById("field-stage").value = STAGES[0];
+  clearFormErrors();
+  clearSaveError();
+}
+
+function openForm() {
+  resetForm();
+  document.getElementById("video-form").hidden = false;
+  document.getElementById("field-title").focus();
+}
+
+function closeForm() {
+  resetForm();
+  document.getElementById("video-form").hidden = true;
+  document.getElementById("add-video").focus();
+}
+
+function readFormFields() {
+  return {
+    title: document.getElementById("field-title").value.trim(),
+    theme: document.getElementById("field-theme").value.trim(),
+    dueDate: document.getElementById("field-due-date").value,
+    stage: document.getElementById("field-stage").value,
+  };
+}
+
+function handleFormSubmit(event) {
+  event.preventDefault();
+  const video = { id: nextId(videos), ...readFormFields() };
+  const existingIds = videos.map(({ id }) => id);
+  const errors = validateVideo(video, existingIds);
+  if (errors.length > 0) {
+    showFormErrors(errors);
+    return;
+  }
+  clearFormErrors();
+  if (commitVideos([...videos, video])) {
+    closeForm();
+  }
+}
+
+function setUpForm() {
+  const stageSelect = document.getElementById("field-stage");
+  for (const stage of STAGES) {
+    const option = createElement("option", "", STAGE_LABELS[stage]);
+    option.value = stage;
+    stageSelect.append(option);
+  }
+  document.getElementById("add-video").addEventListener("click", openForm);
+  document.getElementById("cancel-form").addEventListener("click", closeForm);
+  document.getElementById("video-form").addEventListener("submit", handleFormSubmit);
 }
 
 async function init() {
@@ -183,6 +280,8 @@ async function init() {
   }
 
   renderAll();
+  // Only after loading, so nothing can be added to a list that is not ready.
+  setUpForm();
 }
 
 init();

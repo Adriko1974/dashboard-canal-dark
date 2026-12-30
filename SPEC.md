@@ -206,6 +206,7 @@ Escopo: adicionar, editar e avançar etapa; persistir no localStorage. Usa as re
 - Conteúdo inválido: `parseVideosFile` retorna `ok: false` para o texto lido da chave.
 - Na inicialização: se a chave não existe ou o conteúdo é inválido, carrega `data/videos.json` e o salva.
 - Falha ao gravar (localStorage bloqueado ou cheio): a página mostra um aviso em português e não aplica a mudança; o formulário continua aberto, com o que foi digitado. Na inicialização, a página aparece normalmente, com o aviso.
+- Há um só formulário, acima da lista, para adicionar e editar. Ao adicionar, a etapa começa em "Ideia" e aceita qualquer outra.
 - O formulário de edição permite escolher qualquer etapa, para corrigir erros. O botão "Avançar etapa" só avança uma etapa.
 - Ao editar, a tela chama `validateVideo` com `existingIds` sem o id do vídeo editado (ver R7).
 
