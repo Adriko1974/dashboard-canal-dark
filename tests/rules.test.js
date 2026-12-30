@@ -429,7 +429,7 @@ describe("validateVideo (R7)", () => {
     emptyId: "Id: não pode ficar vazio.",
     title: "Título: não pode ficar vazio.",
     theme: "Tema: não pode ficar vazio.",
-    dueDate: "Data: use uma data válida no formato AAAA-MM-DD.",
+    dueDate: "Data: informe uma data válida.",
     stage: "Etapa: escolha uma etapa válida.",
   };
 

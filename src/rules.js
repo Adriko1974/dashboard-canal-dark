@@ -107,7 +107,7 @@ export function validateVideo(video, existingIds) {
     errors.push("Tema: não pode ficar vazio.");
   }
   if (!isValidDueDate(video.dueDate)) {
-    errors.push("Data: use uma data válida no formato AAAA-MM-DD.");
+    errors.push("Data: informe uma data válida.");
   }
   if (!STAGES.includes(video.stage)) {
     errors.push("Etapa: escolha uma etapa válida.");

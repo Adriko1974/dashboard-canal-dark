@@ -141,7 +141,7 @@ Converte "AAAA-MM-DD" para "DD/MM/AAAA" só com manipulação de texto (split/jo
 | 4 | Início de ano: "2027-01-01" | "01/01/2027" |
 
 ### R7 · Validação: `validateVideo(video, existingIds) → string[]` (v2a)
-Retorna a lista de erros, em português, prontos para a tela. Lista vazia significa vídeo válido. A data é checada só pelo formato (regex `^\d{4}-\d{2}-\d{2}$`), mais mês entre 01 e 12 e dia entre 01 e 31.
+Retorna a lista de erros, em português, prontos para a tela. Lista vazia significa vídeo válido. A data é checada só pelo formato (regex `^\d{4}-\d{2}-\d{2}$`), mais mês entre 01 e 12 e dia entre 01 e 31. A mensagem de data é "Data: informe uma data válida.", sem citar o formato, porque o campo de data da tela mostra DD/MM/AAAA.
 
 `validateVideo` não sabe se o vídeo é novo ou editado: acusa id duplicado sempre que `video.id` está em `existingIds`. Ao editar, quem chama remove de `existingIds` o id do próprio vídeo antes de chamar a função.
 
